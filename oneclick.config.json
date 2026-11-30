@@ -1,0 +1,37 @@
+{
+  "name": "dsh-whale-gaze",
+  "version": "0.2.1",
+  "title": "溯光",
+  "summary": "给 DSH 一双常开的眼睛：本机看摄像头或窗口的小帧，跟着动静转眼神，值得注意的瞬间定格成一张照片，每轮只多一行字。",
+  "capabilities": [
+    "采集摄像头、整屏或指定窗口（ffmpeg / dshow / gdigrab）",
+    "64×36 小帧本机做运动、肤色、亮度、场景感知，0 token",
+    "每轮注入一行「视线：…」，不到 120 字符",
+    "兴趣过线或模型主动 freeze 时定格一张 JPEG",
+    "可选驱动 VTube Studio 眼球参数，并写 gaze.json 给别的皮套"
+  ],
+  "limits": [
+    "仅 Windows（dshow / gdigrab）",
+    "需要本机 ffmpeg / ffprobe，装在别处要配 ffmpegPath",
+    "摄像头独占：别的程序占着时打不开",
+    "只有运动 / 肤色 / 亮度 / 场景切换，没有物体识别",
+    "默认不自动开摄像头，要 eye_see action=start 或 autoStart:true",
+    "全程本机、0 出网；只有定格帧进 inbox，默认最多 200 张"
+  ],
+  "coworkers": [
+    { "plugin": "dsh-whale-eyes", "why": "eyes 读当前应用和窗口标题，gaze 看画面；先结构后画面，省 token" },
+    { "plugin": "dsh-whale-sight", "why": "眼前实时画面交给 gaze，已录好的长视频交给 sight 抽帧" },
+    { "plugin": "dsh-whale-ears", "why": "语音说「看这边」后，模型直接 eye_see action=freeze 定格当前画面" }
+  ],
+  "engines": [
+    {
+      "name": "ffmpeg（含 ffprobe）",
+      "why": "采集摄像头 / 屏幕 / 窗口并把快照编码成 JPEG；插件不捆绑 ffmpeg",
+      "install": "winget install Gyan.FFmpeg"
+    }
+  ],
+  "next": "重启 DSH，然后让模型调 eye_see action=status 看源，再 action=start 睁眼。",
+  "tools": [
+    { "name": "eye_see", "what": "status 看源与状态；start / stop 开关摄像头、屏幕或窗口；look 取一行场景并可顺带定格；freeze 立刻定格；aim 手动瞄准；tune 调眼神幅度与偏移" }
+  ]
+}

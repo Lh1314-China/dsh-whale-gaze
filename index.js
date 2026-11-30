@@ -1,5 +1,5 @@
 /**
- * dsh-whale-gaze · 溯光
+ * dsh-whale-gaze · 鲸鱼注视着
  *
  * 一双常开的、便宜的眼睛：摄像头或屏幕上的视频页面，
  * 平时只在本地看低分辨率小帧（0 token），眼睛跟着画面里动的东西转，
@@ -22,7 +22,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { createSource, listCameras } from './lib/frames.js';
+import { createSource } from './lib/frames.js';
 import { createAnalyzer } from './lib/sense.js';
 import { createGate, directionLabel, freeze } from './lib/gate.js';
 import { createVtsSink, createFileSink } from './lib/vts.js';
@@ -121,12 +121,12 @@ function normalizeConfig(config = {}) {
     ? config.sources.map((s, i) => ({
         id: String(s?.id || (s?.kind === 'screen' ? 'screen' : s?.kind === 'window' ? 'window' : `cam${i || ''}`)),
         kind: s?.kind === 'screen' || s?.kind === 'window' ? s.kind : 'camera',
-        device: s?.device ? String(s.device) : '',
+        device: s?.device ? String(s.device) : 'FHD Camera',
         title: s?.title ? String(s.title) : undefined,
         fps: Number(s?.fps) > 0 ? Number(s.fps) : 8,
         crop: s?.crop && Number(s.crop.w) > 0 ? s.crop : undefined,
       }))
-    : [{ id: 'cam', kind: 'camera', device: '', fps: 8 }];
+    : [{ id: 'cam', kind: 'camera', device: 'FHD Camera', fps: 8 }];
 
   return {
     ffmpegPath: String(config.ffmpegPath || 'ffmpeg'),
@@ -148,7 +148,6 @@ function normalizeConfig(config = {}) {
       gainY: Number.isFinite(Number(config.vts?.gainY)) ? Number(config.vts.gainY) : 0.36,
       biasX: Number.isFinite(Number(config.vts?.biasX)) ? Number(config.vts.biasX) : 0,
       biasY: Number.isFinite(Number(config.vts?.biasY)) ? Number(config.vts.biasY) : 0,
-      eyeParams: config.vts?.eyeParams ?? null,
     },
   };
 }
@@ -244,20 +243,11 @@ function createState(ctx, cfg) {
     const merged = {
       id,
       kind: def.kind ?? 'camera',
-      device: def.device ?? cfg.sources.find((s) => s.id === id)?.device,
+      device: def.device ?? cfg.sources.find((s) => s.id === id)?.device ?? 'FHD Camera',
       title: def.title ?? cfg.sources.find((s) => s.id === id)?.title,
       fps: cfg.sources.find((s) => s.id === id)?.fps ?? 8,
       crop: cfg.sources.find((s) => s.id === id)?.crop,
     };
-    if (merged.kind === 'camera' && !String(merged.device || '').trim()) {
-      const cameras = await listCameras(cfg.ffmpegPath);
-      if (cameras.length === 0) {
-        return `${id} 没找到摄像头：请连接设备，或在配置里显式写 device（可用 ffmpeg -list_devices true -f dshow -i dummy 查看）`;
-      }
-      merged.device = cameras[0];
-      logLine('info', `摄像头自动选择：${merged.device}`);
-    }
-
     const entry = {
       def: merged,
       analyzer: createAnalyzer(),
@@ -411,7 +401,7 @@ function createState(ctx, cfg) {
     const vtsStatus = state.vts ? state.vts.status() : null;
     lines.push(
       vtsStatus
-        ? `vts ${vtsStatus.connected ? (vtsStatus.authorized ? 'ready' : 'connected, unauthorized') : 'unconnected'}${vtsStatus.eyeParams && vtsStatus.eyeParams.x.length ? ` eye=${vtsStatus.eyeParams.x.join('+')}/${vtsStatus.eyeParams.y.join('+')} (${vtsStatus.eyeParams.sourceX}/${vtsStatus.eyeParams.sourceY})` : ''}${vtsStatus.lastError ? ` (${vtsStatus.lastError})` : ''}`
+        ? `vts ${vtsStatus.connected ? (vtsStatus.authorized ? 'ready' : 'connected, unauthorized') : 'unconnected'}${vtsStatus.lastError ? ` (${vtsStatus.lastError})` : ''}`
         : 'vts disabled',
     );
     lines.push(`gaze ${state.gaze.x.toFixed(2)},${state.gaze.y.toFixed(2)}${state.aim.on ? ' manual' : ''}`);
@@ -487,7 +477,6 @@ export function apply(ctx, config = {}) {
           gainY: cfg.vts.gainY,
           biasX: cfg.vts.biasX,
           biasY: cfg.vts.biasY,
-          eyeParams: cfg.vts.eyeParams,
           logger: (level, message) => logLine(`vts-${level}`, message),
         })
       : null;

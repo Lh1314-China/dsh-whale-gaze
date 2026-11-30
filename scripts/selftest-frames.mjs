@@ -19,10 +19,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { createSource } from '../lib/frames.js';
 
-// 本机 ffmpeg；别的机器用 WHALE_GAZE_FFMPEG 覆盖
-const FFMPEG =
-  process.env.WHALE_GAZE_FFMPEG ||
-  process.env.FFMPEG_PATH || 'ffmpeg';
+// 默认用 PATH 里的 ffmpeg；装在别处就用 WHALE_GAZE_FFMPEG 指绝对路径
+const FFMPEG = process.env.WHALE_GAZE_FFMPEG || 'ffmpeg';
 
 // -re：让 lavfi 按实时 8fps 出帧，接近真实摄像头；不加会瞬间吐出几千帧
 const LAVFI_INPUT = ['-re', '-f', 'lavfi', '-i', 'testsrc=size=320x180:rate=8'];
